@@ -30,7 +30,7 @@ jobs:
         run: |
           [ -n "$CLASPRC_JSON" ] || { echo "::error::السر CLASPRC_JSON غير موجود في Environment"; exit 1; }
           [ -n "$SCRIPT_ID" ] || { echo "::error::المتغير SCRIPT_ID غير موجود"; exit 1; }
-          [ -n "$DEPLOYMENT_ID" ] || { echo "::error::المتغير DEPLOYMENT_ID غير موجود (بدونه يتغير رابط البرنامج)"; exit 1; }
+          [ -n "$DEPLOYMENT_ID" ] || echo "::warning::لا يوجد DEPLOYMENT_ID: سيُنشأ نشر جديد برابط جديد. أضف معرّفه بعد ذلك متغيراً DEPLOYMENT_ID ليبقى الرابط ثابتاً."
       - name: تجهيز clasp
         env: { CLASPRC_JSON: '${{ secrets.CLASPRC_JSON }}', SCRIPT_ID: '${{ vars.SCRIPT_ID }}', ACCESS: '${{ vars.WEBAPP_ACCESS }}' }
         run: |
@@ -45,7 +45,14 @@ jobs:
         run: |
           VER=$(node -e "const s=require('fs').readFileSync('gas/Core.gs','utf8'); console.log((s.match(/APP_VERSION = '([^']+)'/)||[])[1]||'')")
           clasp push --force
-          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "v$VER $(git rev-parse --short HEAD)"
+          if [ -n "$DEPLOYMENT_ID" ]; then
+            clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "v$VER $(git rev-parse --short HEAD)"
+          else
+            OUT=$(clasp deploy --description "v$VER $(git rev-parse --short HEAD)")
+            echo "$OUT"
+            NEWID=$(echo "$OUT" | grep -oE 'AKfy[A-Za-z0-9_-]+' | head -1)
+            echo "نشر جديد: رابط البرنامج https://script.google.com/macros/s/$NEWID/exec — أضف DEPLOYMENT_ID=$NEWID في متغيرات البيئة." >> "$GITHUB_STEP_SUMMARY"
+          fi
           echo "نُشر الإصدار $VER. عند أول فتح للبرنامج يرقّي قاعدة البيانات تلقائياً بعد نسخة احتياطية إن لزم." >> "$GITHUB_STEP_SUMMARY"
       - name: حذف بيانات الدخول من الخادم
         if: always()
