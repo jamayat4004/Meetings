@@ -422,10 +422,11 @@ API_.correctBallot = function (c, p) {
 /* ============================ المهمة الدورية ============================ */
 /** التذكير التلقائي قبل الإغلاق بعدد الساعات المحدد، على ألا يتجاوز نصف مدة التصويت (حتى لا يصل التذكير مع رسالة الفتح) */
 function reminderDue_(v, hours) {
-  var ms = function (s) { return new Date(String(s).slice(0, 16) + ':00').getTime(); };
+  // كل الأوقات بتوقيت الجمعية كنص، فتُقارن على المقياس نفسه دون الاعتماد على منطقة الخادم الزمنية
+  var ms = function (s) { return Date.parse(String(s).slice(0, 16) + ':00Z'); };
   var end = ms(v.endAt), start = ms(v.openedAt || v.startAt || v.endAt);
   var lead = Math.min(hours * 3600000, Math.max(0, (end - start) / 2));
-  return Date.now() >= end - lead;
+  return ms(nowMin_()) >= end - lead;
 }
 function votesJob_() {
   var now = nowMin_(), opened = [], per = {};
