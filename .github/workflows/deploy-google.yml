@@ -35,7 +35,9 @@ jobs:
         env: { CLASPRC_JSON: '${{ secrets.CLASPRC_JSON }}', SCRIPT_ID: '${{ vars.SCRIPT_ID }}', ACCESS: '${{ vars.WEBAPP_ACCESS }}' }
         run: |
           npm i -g @google/clasp@3.4.1
-          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json && chmod 600 ~/.clasprc.json
+          # النسخ من الطرفية قد يضيف أسطراً جديدة داخل النص، فتُحذف ثم يُتحقق من صحة JSON
+          printf '%s' "$CLASPRC_JSON" | tr -d '\r\n' > ~/.clasprc.json && chmod 600 ~/.clasprc.json
+          node -e "JSON.parse(require('fs').readFileSync(require('os').homedir()+'/.clasprc.json','utf8'))" || { echo "::error::السر CLASPRC_JSON ليس JSON صحيحاً (نُسخ ناقصاً). أعد نسخه كاملاً من cat ~/.clasprc.json"; exit 1; }
           mkdir -p /tmp/gas && cp gas/*.gs gas/*.html /tmp/gas/
           # صلاحية الوصول للتطبيق: لحساب Gmail يجب أن تكون للجميع لأن الدخول برمز البريد
           node -e "const m=require('./gas/appsscript.json'); m.webapp.access=process.env.ACCESS||'ANYONE_ANONYMOUS'; m.webapp.executeAs='USER_DEPLOYING'; require('fs').writeFileSync('/tmp/gas/appsscript.json', JSON.stringify(m,null,2))"
