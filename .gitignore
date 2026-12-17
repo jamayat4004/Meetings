@@ -1,0 +1,7 @@
+node_modules/
+test/screens/
+test/screens-m365/
+azure/deploy/*.env
+azure/deploy/app.zip
+*.zip
+.env

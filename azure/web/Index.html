@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نظام اجتماعات المجلس واللجان</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <div id="root"><div class="login"><div class="card"><h3>جارٍ التحقق من الهوية…</h3><p class="muted">يتم التعرف على حسابك المؤسسي.</p></div></div></div>
+  <div id="print-area"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>window.DEEP_LINK = <?!= deepLink ?>; window.BRAND = <?!= brand ?>;</script>
+  <?!= include('App'); ?>
+</body>
+</html>

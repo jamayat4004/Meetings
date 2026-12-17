@@ -1,0 +1,20 @@
+{
+  "name": "meetings-system-m365",
+  "version": "2.0.0",
+  "description": "نظام إدارة اجتماعات المجلس واللجان ومتابعة القرارات — نسخة Microsoft 365",
+  "main": "src/index.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.5.0"
+  },
+  "devDependencies": {
+    "@azure/msal-browser": "^4.0.0",
+    "esbuild": "^0.25.12"
+  }
+}
