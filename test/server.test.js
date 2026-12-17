@@ -1491,18 +1491,18 @@ test('التصويت', 'تعديل الصياغة قبل الفتح بصلاحي
 test('التصويت', 'المواعيد: فتح تلقائي، تذكير لمن لم يصوت فقط، إغلاق تلقائي، ورفض التصويت بعد انتهاء الموعد', () => {
   if (!env.setNow) { ok(true, 'غير متاح'); return; }
   const v = must('saveVote', { entityId: BOARD, title: 'تصويت مجدول', text: 'نص', targets: [U.chair, U.member], startAt: '2026-12-03T10:00', endAt: '2026-12-04T10:00' }, V.officer);
-  env.setNow('2026-12-03T10:05:00+03:00'); must('bootstrap', {}, OWNER); env.ctx.clearMemo_(); env.ctx.votesJob_();
+  env.setNow('2026-12-03T10:05:00+03:00'); must('bootstrap', {}, OWNER); env.setUser(OWNER); env.ctx.clearMemo_(); env.ctx.jobHourly();
   eq(must('getVote', { id: v.id }, OWNER).status, 'مفتوح', 'فُتح في موعده');
   must('castBallot', { voteId: v.id, choice: 'موافق' }, U.chair);
   const n0 = env.state.mails.length;
-  env.ctx.clearMemo_(); env.ctx.votesJob_();
+  env.setUser(OWNER); env.ctx.clearMemo_(); env.ctx.jobHourly();
   ok(!env.state.mails.slice(n0).some((m) => /تذكير/.test(m.subject) && /تصويت مجدول/.test(m.subject + m.htmlBody)), 'لا تذكير مع الفتح مباشرة');
-  env.setNow('2026-12-03T23:00:00+03:00'); env.ctx.clearMemo_(); env.ctx.votesJob_();
+  env.setNow('2026-12-03T23:00:00+03:00'); env.setUser(OWNER); env.ctx.clearMemo_(); env.ctx.jobHourly();
   const rem = env.state.mails.slice(n0).filter((m) => /تذكير/.test(m.subject) && /تصويت مجدول/.test(m.subject + m.htmlBody));
   ok(rem.some((m) => m.to === U.member) && !rem.some((m) => m.to === U.chair), 'التذكير لمن لم يصوت فقط');
   env.setNow('2026-12-04T10:30:00+03:00');
   bad(call('castBallot', { voteId: v.id, choice: 'موافق' }, U.member), 'انتهى الموعد');
-  env.ctx.clearMemo_(); env.ctx.votesJob_();
+  env.setUser(OWNER); env.ctx.clearMemo_(); env.ctx.jobHourly();
   eq(must('getVote', { id: v.id }, OWNER).status, 'مكتمل', 'أُغلق تلقائياً');
   env.setNow('2026-12-03T09:00:00+03:00');
 });

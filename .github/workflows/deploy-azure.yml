@@ -1,0 +1,41 @@
+# نشر نسخة Microsoft (Azure Functions) يدوياً بعد نجاح الاختبارات
+# الدخول إلى Azure بهوية موثوقة (OIDC) دون أي كلمة مرور.
+# الإعدادات لكل جمعية في GitHub Environment بالاسم نفسه (مثل ayama)، كلها متغيرات لا أسرار:
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID  (تطبيق Entra له Federated Credential لهذا المستودع وهذا الـ Environment)
+#   AZURE_RESOURCE_GROUP, AZURE_FUNCTIONAPP  (أُنشئا من قبل بـ deploy.sh)
+name: نشر Microsoft
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'اسم الجمعية (GitHub Environment)'
+        required: true
+        default: ayama
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-azure-${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: بناء حزمة النشر
+        run: |
+          (cd azure && npm ci --no-audit --no-fund) || (cd azure && npm install --no-audit --no-fund)
+          bash azure/make-package.sh
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: النشر على Azure Functions
+        run: |
+          az functionapp deployment source config-zip -g "${{ vars.AZURE_RESOURCE_GROUP }}" -n "${{ vars.AZURE_FUNCTIONAPP }}" --src azure/deploy/app.zip -o none
+          echo "نُشر على ${{ vars.AZURE_FUNCTIONAPP }}. الإعدادات الحالية للتطبيق لم تتغير." >> "$GITHUB_STEP_SUMMARY"

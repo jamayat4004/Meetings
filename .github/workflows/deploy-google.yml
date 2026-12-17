@@ -1,0 +1,52 @@
+# نشر نسخة Google (Apps Script) يدوياً بعد نجاح الاختبارات
+# الإعدادات لكل جمعية في GitHub Environment بالاسم نفسه (مثل waqf):
+#   أسرار:   CLASPRC_JSON  (محتوى ملف ~/.clasprc.json بعد clasp login)
+#   متغيرات: SCRIPT_ID  (معرّف مشروع Apps Script)، DEPLOYMENT_ID (معرّف النشر الحالي حتى لا يتغير الرابط)
+#            WEBAPP_ACCESS (اختياري، الافتراضي ANYONE_ANONYMOUS لحساب Gmail)
+name: نشر Google
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'اسم الجمعية (GitHub Environment)'
+        required: true
+        default: waqf
+permissions:
+  contents: read
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-google-${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: التحقق من الإعدادات
+        env: { CLASPRC_JSON: '${{ secrets.CLASPRC_JSON }}', SCRIPT_ID: '${{ vars.SCRIPT_ID }}', DEPLOYMENT_ID: '${{ vars.DEPLOYMENT_ID }}' }
+        run: |
+          [ -n "$CLASPRC_JSON" ] || { echo "::error::السر CLASPRC_JSON غير موجود في Environment"; exit 1; }
+          [ -n "$SCRIPT_ID" ] || { echo "::error::المتغير SCRIPT_ID غير موجود"; exit 1; }
+          [ -n "$DEPLOYMENT_ID" ] || { echo "::error::المتغير DEPLOYMENT_ID غير موجود (بدونه يتغير رابط البرنامج)"; exit 1; }
+      - name: تجهيز clasp
+        env: { CLASPRC_JSON: '${{ secrets.CLASPRC_JSON }}', SCRIPT_ID: '${{ vars.SCRIPT_ID }}', ACCESS: '${{ vars.WEBAPP_ACCESS }}' }
+        run: |
+          npm i -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json && chmod 600 ~/.clasprc.json
+          mkdir -p /tmp/gas && cp gas/*.gs gas/*.html /tmp/gas/
+          # صلاحية الوصول للتطبيق: لحساب Gmail يجب أن تكون للجميع لأن الدخول برمز البريد
+          node -e "const m=require('./gas/appsscript.json'); m.webapp.access=process.env.ACCESS||'ANYONE_ANONYMOUS'; m.webapp.executeAs='USER_DEPLOYING'; require('fs').writeFileSync('/tmp/gas/appsscript.json', JSON.stringify(m,null,2))"
+          printf '{"scriptId":"%s","rootDir":"/tmp/gas"}' "$SCRIPT_ID" > .clasp.json
+      - name: رفع الكود ونشر إصدار جديد على الرابط نفسه
+        env: { DEPLOYMENT_ID: '${{ vars.DEPLOYMENT_ID }}' }
+        run: |
+          VER=$(node -e "const s=require('fs').readFileSync('gas/Core.gs','utf8'); console.log((s.match(/APP_VERSION = '([^']+)'/)||[])[1]||'')")
+          clasp push --force
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "v$VER $(git rev-parse --short HEAD)"
+          echo "نُشر الإصدار $VER. عند أول فتح للبرنامج يرقّي قاعدة البيانات تلقائياً بعد نسخة احتياطية إن لزم." >> "$GITHUB_STEP_SUMMARY"
+      - name: حذف بيانات الدخول من الخادم
+        if: always()
+        run: rm -f ~/.clasprc.json .clasp.json

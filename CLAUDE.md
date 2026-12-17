@@ -16,6 +16,12 @@
 - اختبار الترقية: `FROMV=2.0 node test/upgrade.test.js <مجلد بيانات قديمة>`. نماذج البيانات القديمة ليست في المستودع.
 - لا يُعد أي عمل منتهياً قبل نجاح كل الاختبارات.
 
+## النشر الآلي (GitHub Actions)
+- `.github/workflows/ci.yml`: اختبارات الخادم للمنصتين عند كل دفع وPull Request.
+- `deploy-google.yml` و`deploy-azure.yml`: نشر يدوي بزر Run workflow بعد نجاح الاختبارات، لكل جمعية GitHub Environment باسمها (waqf، ayama).
+- Google: سر `CLASPRC_JSON` ومتغيرا `SCRIPT_ID` و`DEPLOYMENT_ID` (يُنشر على النشر الحالي فلا يتغير الرابط). ترقية قاعدة البيانات تتم تلقائياً عند أول فتح.
+- Azure: OIDC دون كلمة مرور. المتغيرات تنتجها `azure/deploy/setup-github-oidc.sh` (تُشغَّل مرة في Azure Cloud Shell).
+
 ## ملاحظات تقنية مهمة
 - Google لا يتراجع عن الكتابة عند الخطأ (Azure يتراجع)، فتحقق من كل المدخلات قبل أي كتابة.
 - كل إجراء يكتب يجب أن يكون خارج `READ_ACTIONS` حتى يعمل تحت القفل.
