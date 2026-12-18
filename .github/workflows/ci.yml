@@ -15,6 +15,8 @@ jobs:
         with: { node-version: 20, cache: npm, cache-dependency-path: test/package-lock.json }
       - run: npm ci
         working-directory: test
+      - name: ترتيب تحميل ملفات Apps Script
+        run: node test/load-order.test.js
       - name: اختبارات الخادم — Google
         run: node server.test.js
         working-directory: test

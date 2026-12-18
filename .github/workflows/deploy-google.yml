@@ -12,7 +12,7 @@ on:
         required: true
         default: waqf
 permissions:
-  contents: read
+  contents: write
 jobs:
   tests:
     uses: ./.github/workflows/ci.yml
@@ -61,6 +61,26 @@ jobs:
             echo "نشر جديد: رابط البرنامج https://script.google.com/macros/s/$NEWID/exec — أضف DEPLOYMENT_ID=$NEWID في متغيرات البيئة." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "نُشر الإصدار $VER. عند أول فتح للبرنامج يرقّي قاعدة البيانات تلقائياً بعد نسخة احتياطية إن لزم." >> "$GITHUB_STEP_SUMMARY"
+      - name: فحص ما بعد النشر
+        env: { DEPLOYMENT_ID: '${{ vars.DEPLOYMENT_ID }}' }
+        run: |
+          [ -n "$DEPLOYMENT_ID" ] || { echo "تخطي الفحص: لا يوجد DEPLOYMENT_ID بعد."; exit 0; }
+          URL="https://script.google.com/macros/s/$DEPLOYMENT_ID/exec"
+          sleep 5
+          CODE=$(curl -s -L -o /tmp/page.html -w '%{http_code}' "$URL")
+          echo "رمز الاستجابة: $CODE"
+          if grep -qiE 'TypeError|ReferenceError|SyntaxError|Page Not Found|does not exist' /tmp/page.html; then
+            echo "::error::الصفحة بعد النشر تُظهر خطأ برمجياً. افتح الرابط وراجع الخطأ."; grep -oiE '(TypeError|ReferenceError|SyntaxError)[^<]{0,160}' /tmp/page.html | head -3; exit 1
+          fi
+          if grep -qi 'Authorization needed' /tmp/page.html; then echo "::warning::البرنامج يطلب منح الصلاحية لأول مرة (طبيعي بعد أول نشر أو تغيير الصلاحيات)."; fi
+          [ "$CODE" = "200" ] || { echo "::error::الرابط لا يستجيب بـ 200"; exit 1; }
+          echo "الرابط يعمل: $URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: إصدار على GitHub
+        env: { GH_TOKEN: '${{ github.token }}', ORG: '${{ inputs.environment }}' }
+        run: |
+          VER=$(node -e "const s=require('fs').readFileSync('gas/Core.gs','utf8'); console.log((s.match(/APP_VERSION = '([^']+)'/)||[])[1]||'')")
+          TAG="google-$ORG-v$VER-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "نشر Google ($ORG) الإصدار $VER" --notes "نُشر الإصدار $VER على جمعية $ORG. التفاصيل في CHANGELOG.md." || echo "::warning::تعذّر إنشاء الإصدار على GitHub"
       - name: حذف بيانات الدخول من الخادم
         if: always()
         run: rm -f ~/.clasprc.json .clasp.json
