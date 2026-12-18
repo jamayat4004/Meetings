@@ -36,7 +36,10 @@ jobs:
         run: |
           npm i -g @google/clasp@3.4.1
           # النسخ من الطرفية قد يضيف أسطراً جديدة داخل النص، فتُحذف ثم يُتحقق من صحة JSON
-          printf '%s' "$CLASPRC_JSON" | tr -d '\r\n' > ~/.clasprc.json && chmod 600 ~/.clasprc.json
+          # يُقبل السر إما JSON مباشراً أو base64 من سطر واحد (الأضمن عند النسخ)
+          CLEAN=$(printf '%s' "$CLASPRC_JSON" | tr -d '\r\n ')
+          case "$CLEAN" in '{'*) printf '%s' "$CLASPRC_JSON" | tr -d '\r\n' > ~/.clasprc.json;; *) printf '%s' "$CLEAN" | base64 -d > ~/.clasprc.json 2>/dev/null || true;; esac
+          chmod 600 ~/.clasprc.json
           node -e "JSON.parse(require('fs').readFileSync(require('os').homedir()+'/.clasprc.json','utf8'))" || { echo "::error::السر CLASPRC_JSON ليس JSON صحيحاً (نُسخ ناقصاً). أعد نسخه كاملاً من cat ~/.clasprc.json"; exit 1; }
           mkdir -p /tmp/gas && cp gas/*.gs gas/*.html /tmp/gas/
           # صلاحية الوصول للتطبيق: لحساب Gmail يجب أن تكون للجميع لأن الدخول برمز البريد
