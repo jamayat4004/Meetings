@@ -38,6 +38,7 @@ jobs:
           # النسخ من الطرفية قد يضيف أسطراً جديدة داخل النص، فتُحذف ثم يُتحقق من صحة JSON
           # يُقبل السر إما JSON مباشراً أو base64 من سطر واحد (الأضمن عند النسخ)
           CLEAN=$(printf '%s' "$CLASPRC_JSON" | tr -d '\r\n ')
+          echo "طول السر: ${#CLEAN} حرفاً (المتوقع نحو 700 إلى 1500 لصيغة base64)؛ يبدأ بقوس JSON: $([ "${CLEAN:0:1}" = '{' ] && echo نعم || echo لا)"
           case "$CLEAN" in '{'*) printf '%s' "$CLASPRC_JSON" | tr -d '\r\n' > ~/.clasprc.json;; *) printf '%s' "$CLEAN" | base64 -d > ~/.clasprc.json 2>/dev/null || true;; esac
           chmod 600 ~/.clasprc.json
           node -e "JSON.parse(require('fs').readFileSync(require('os').homedir()+'/.clasprc.json','utf8'))" || { echo "::error::السر CLASPRC_JSON ليس JSON صحيحاً (نُسخ ناقصاً). أعد نسخه كاملاً من cat ~/.clasprc.json"; exit 1; }
