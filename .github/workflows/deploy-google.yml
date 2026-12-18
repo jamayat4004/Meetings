@@ -45,7 +45,8 @@ jobs:
           mkdir -p .gasdist && cp gas/*.gs gas/*.html .gasdist/
           # صلاحية الوصول للتطبيق: لحساب Gmail يجب أن تكون للجميع لأن الدخول برمز البريد
           node -e "const m=require('./gas/appsscript.json'); m.webapp.access=process.env.ACCESS||'ANYONE_ANONYMOUS'; m.webapp.executeAs='USER_DEPLOYING'; require('fs').writeFileSync('.gasdist/appsscript.json', JSON.stringify(m,null,2))"
-          printf '{"scriptId":"%s","rootDir":".gasdist"}' "$SCRIPT_ID" > .clasp.json
+          # ترتيب الرفع مهم: Core.gs يعرّف API_ وبقية الملفات تعتمد عليه عند التحميل
+          printf '{"scriptId":"%s","rootDir":".gasdist","filePushOrder":[".gasdist/Core.gs",".gasdist/Domain.gs",".gasdist/Reports.gs",".gasdist/Ops.gs",".gasdist/People.gs",".gasdist/Minutes.gs",".gasdist/Gov.gs",".gasdist/Org.gs",".gasdist/Perms.gs",".gasdist/Auth.gs",".gasdist/Votes.gs"]}' "$SCRIPT_ID" > .clasp.json
       - name: رفع الكود ونشر إصدار جديد على الرابط نفسه
         env: { DEPLOYMENT_ID: '${{ vars.DEPLOYMENT_ID }}' }
         run: |
